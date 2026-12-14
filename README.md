@@ -1,67 +1,71 @@
-# DAWNLEDGER — the glasswater catch
+# SUNHOOK — a golden day of fishing
 
 [![make.fun bounty](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/c/best-fishing-game-20261213-1200)
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/shania00123/best-fishing-game-20261213-1200/rank.svg)](https://make.fun/c/best-fishing-game-20261213-1200)
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/shania00123/best-fishing-game-20261213-1200/reward.svg)](https://make.fun/c/best-fishing-game-20261213-1200)
 Bounty: https://make.fun/c/best-fishing-game-20261213-1200
 
-An original dawn fishing game. You are the keeper of the catch ledger on
-Glasswater Lake: one five-minute dawn, three spots that unlock as the
-ledger fills — Reed Shallows, the Sunken Bell Deep, Mistfall Mouth —
-twelve species from Glass Minnow to the Dawn Leviathan, and a day that
-is always worth exactly what the ledger says. It runs offline from
-static files with no network request.
+One day, 06:00 to 19:00, on an alpine lake painted in morning gold:
+snow peaks and pine shore reflected in the water, mist ribbons
+drifting, lanterns lit on a dark wooden pier, and a slate-and-amber
+interface that keeps the lake the hero. Three spots,
+twelve species from COMMON to LEGENDARY, and a ledger that says what
+the day was worth. Cast, read the nibbles, strike only on the bite,
+then fight the fish: reel while it rests, give line while it surges,
+steer against its run, and watch its stamina bar — a tired fish
+surges weaker and rests longer. Mashing through a surge snaps the
+line; leaving slack lets the fish shake free.
 
-## Play
+## How to play
 
-Open `game/index.html` in a desktop browser.
+- **← →** aim, **↑ ↓** choose depth (shallow / mid-water / deep)
+- **Hold SPACE** (or mouse) to charge the cast, release to throw
+- Watch the bobber: small taps are nibbles — striking then scares the
+  fish. Strike with **SPACE / click** inside the big **BITE!** window
+- Fight: **hold** to reel, **release** during a surge, **← →** steer
+  against the run arrow. Watch the tension meter — the red end snaps —
+  and the fish stamina bar beside it
+- **1 / 2 / 3** or click a spot card to switch spot (Reed Cove unlocks
+  at 4 catches, the Deep Channel at 12) — the spot strip under the
+  landed card shows the same choice the moment a catch is counted
+- **B** opens the catch ledger and tackle shop (↑↓ + Enter, or click):
+  seven ladders — bait, rod, line, float, reel, lure, net — each tier
+  stating its numeric effect
+- **P** pause, **R** restart the day, **M** mute
 
-- **Aim** — mouse, over the shallow/mid/deep rings. **Depth** — W/S.
-  **Spot** — Q/E or 1/2/3 (spots unlock at 5 and 12 counted catches).
-- **Cast** — hold Space (or mouse) to charge, release to cast. Farther
-  water and the right depth put rarer fish under your bobber.
-- **Bite** — watch the bobber and the shadow nosing it; when BITE!
-  flashes, press Space inside the shrinking ring to set the hook.
-- **Fight** — hold Space to reel, release when the fish surges
-  (telegraphed on screen), steer A/D with the fish to bleed line
-  tension. The tension meter reads safe → working → danger → snapping:
-  mashing snaps the line, slack lets it shake free.
-- **Ledger & shop** — B. Every catch is counted, weighed and priced;
-  the ledger shows the day's worth by species, and the tackle shop
-  sells bait, lures that bias depth and rarity, and gear that changes
-  the cast (rod), the reel (brass reel), the line (braid) and the
-  landing (wide net).
-- **Pause** — P. **Restart day** — R. **Mute** — M. **New dawn** — N
-  after the day ends and the catch is sold.
+Spots, hours and depth all matter: trout and koi favour the cove,
+sturgeon only haunt the deep channel, dawn and golden hour wake the
+predators, and each species keeps to its own depth band. Each landed fish
+raises a counted card — ✓ CATCH #n COUNTED, its weight and value, and
+catches and day worth before → after — and is entered in the ledger at
+kilograms × the species rate, with its rarity tag; the best of them
+is crowned ★ BEST OF THE DAY. The ledger
+total is the day's worth, and the same coins buy the tackle whose
+effects are printed in the shop and applied by the rules.
 
-Weather moves over the lake — clear dawn, breeze, soft rain, low mist —
-and each kind feeds different fish at different depths. All art is
-drawn in code; all sound is synthesised with WebAudio.
+## Layout
 
-## Files
+- `game/index.html` — the page; a 1280×480 canvas, no network, no assets
+- `game/src/day-clock.js` — view, clock, day phases, depth bands, game phases
+- `game/src/species-table.js` — the twelve species: rate, rarity, habitat, art
+- `game/src/spots-table.js` — the three spots and the picker-card geometry
+- `game/src/tackle-shop.js` — the seven gear ladders and panel geometry
+- `game/src/world.js` — the day orchestrated: aim, cast, wait, routing
+- `game/src/fight-model.js` — tension, stamina, surges, snap and escape
+- `game/src/ledger-shop.js` — counting catches, day worth, best catch, buying
+- `game/src/render.js` — painting order only; each painter owns its job
+- `game/src/scene-painter.js` — golden sky, faceted peaks, pines, mist, reflections, pier
+- `game/src/angler-painter.js` — the angler, rod, line, bobber, splashes
+- `game/src/fight-painter.js` — aim, cast, BITE!, the fight, landed, day end
+- `game/src/hud-painter.js` — top bar, ledger strip, meters, spot cards and strip, hint
+- `game/src/panels-painter.js` — the catch ledger and tackle shop panels
+- `game/src/paint-kit.js` — bold text, serif headings, pills, dark panels, meters
+- `game/src/fish-art.js` — the twelve species, drawn from their art table
+- `game/src/input.js` — keyboard and mouse folded into one snapshot
+- `game/src/audio.js` — synthesised WebAudio cues, no audio files
+- `game/src/random.js` — seeded random, so `?seed=N` replays a day
+- `game/src/shots.js` — the four screenshot scenes (`?shot=cover|bite|spots|shop`)
+- `game/src/main.js` — boot and the fixed-step loop
+- `main.ts` — hands `game/` and `screenshots/` to `/output` with the dossier
 
-- `game/index.html` — the page; opens the lake
-- `game/src/main.js` — boot, the day loop, cast/bite/fight state machine
-- `game/src/species-table.js` — twelve species: rarity, weight, value,
-  habitat, markings; weighted picks by spot, depth, lure and weather
-- `game/src/lake-spots.js` — three spots and their palettes; weather
-- `game/src/fight-model.js` — stamina, surges, tension, snap/escape/land
-- `game/src/catch-ledger.js` — counted catches and the day's worth
-- `game/src/tackle-shop.js` — bait, lures, gear and their real effects
-- `game/src/scene-painter.js` — dawn sky, mountains, pine shore, water,
-  lily pads, reeds, dock, lantern, splash
-- `game/src/fish-painter.js` — each species drawn with its own pattern
-- `game/src/angler-painter.js` — the angler and the bending rod
-- `game/src/hud-panels.js` — day bar, tension meter, catch card,
-  ledger/shop sheet
-- `game/src/audio-synth.js` — cast, plop, bite, reel, splash, chime
-- `main.ts` — copies `game/` and `screenshots/` to the output directory
-  and writes `dossier.json`
-- `vendor/` — make.fun game dossier library copy
-- `screenshots/` — browser renders of the game; the first by name is the cover
-- `LICENSE` — MIT license
-
-## Originality
-
-Name, lake, species, art drawn in code and sounds generated in code are
-original to this entry.
+Serve locally with `node serve.ts`, then open http://localhost:8080.
