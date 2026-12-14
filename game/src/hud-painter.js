@@ -12,6 +12,9 @@ import { AMBER, INK, MUTED, fmt } from './paint-kit.js';
 import { speciesById } from './species-table.js';
 import { SPOT_CARDS, SPOT_STRIP, SPOTS } from './spots-table.js';
 import { GEAR } from './tackle-shop.js';
+import { BAIT_NAMES, biteForecast } from './forecast.js';
+import { questRows, speciesCollected } from './quests.js';
+import { DEPTHS } from './day-clock.js';
 
 export function createHudPainter(kit) {
   const { ctx, text, serif, measure, pill, panel, roundRect, meter } = kit;
@@ -106,7 +109,7 @@ export function createHudPainter(kit) {
     const f = state.fight;
     if (!f) return;
     const snapAt = world.gear('line').snapAt;
-    const x = 884; const y = 66; const w = 372; const h = 118;
+    const x = 884; const y = 66; const w = 372; const h = 134;
     panel(x, y, w, h);
     text('TENSION', x + 16, y + 21, 22, INK);
     text(`FISH ${Math.max(0, f.dist).toFixed(0)} m`, x + w - 16, y + 21, 22, INK, 'right');
@@ -118,7 +121,8 @@ export function createHudPainter(kit) {
     ctx.fillStyle = '#ff5a3c';
     ctx.fillRect(barX + barW - 4, barY - 4, 4, barH + 8);
     text('SNAP', barX + barW - 8, barY + barH / 2 + 1, 14, '#ff8a70', 'right');
-    const status = f.mode === 'surge' ? 'SURGE! RELEASE!'
+    const status = f.jumpT > 0 ? 'IT JUMPS! GIVE LINE!'
+      : f.mode === 'surge' ? 'SURGE! RELEASE!'
       : f.mode === 'warn' ? `SURGE INCOMING — STEER ${f.runDir < 0 ? '→' : '←'}`
         : f.mode === 'rest' ? 'TIRED — REEL NOW!'
           : f.tension < 8 ? 'TOO SLACK — REEL!' : 'SAFE — KEEP REELING';
@@ -130,6 +134,32 @@ export function createHudPainter(kit) {
     meter(x + 158, y + 88, 146, 16, f.stamina / 100,
       f.stamina < 35 ? '#ff6b4a' : f.stamina < 65 ? '#ffb43c' : '#c99aff');
     text(`${stam}%`, x + w - 16, y + 96, 19, INK, 'right');
+    // Fight phase track: where the fish is in calm→warn→surge→rest.
+    const phases = [['calm', 'CALM'], ['warn', 'WARN'], ['surge', 'SURGE/JUMP'], ['rest', 'REST']];
+    const segW = (w - 32 - 18) / 4;
+    phases.forEach(([mode, label], i) => {
+      const sx = x + 16 + i * (segW + 6);
+      const active = f.mode === mode;
+      ctx.fillStyle = active
+        ? (mode === 'surge' ? '#b03024' : mode === 'warn' ? '#b45f06' : mode === 'rest' ? '#256b3c' : '#1d5a70')
+        : 'rgba(255,244,220,0.14)';
+      roundRect(sx, y + 106, segW, 20, 10); ctx.fill();
+      text(label, sx + segW / 2, y + 117, 13.5, active ? '#ffffff' : MUTED, 'center');
+    });
+  }
+
+  /** Bait/depth and quest chips flanking the fight hint. */
+  function drawFightChips(world) {
+    const state = world.state;
+    const bait = BAIT_NAMES[state.gearTier.bait];
+    const fav = state.fight && state.fight.species.favBait === state.gearTier.bait;
+    pill(`BAIT ${bait}${fav ? ' ♥' : ''} · ${DEPTHS[state.depth].name}`,
+      176, 404, 17, 'rgba(16,36,46,0.92)', '#ffe9b8');
+    const rows = questRows(state);
+    const done = rows.filter((q) => q.claimed).length;
+    const paid = rows.filter((q) => q.claimed).reduce((s, q) => s + q.reward, 0);
+    pill(`★ QUESTS ${done}/3${paid ? ` (+${paid})` : ''} · BOOK ${speciesCollected(state)}/12`,
+      1104, 404, 17, 'rgba(16,36,46,0.92)', '#ffd968');
   }
 
   /** One dark spot card; `compact` is the landed strip's slim form. */
@@ -159,11 +189,13 @@ export function createHudPainter(kit) {
     text(tag, cx + w - 14, y + headH / 2 + 1, 16, here ? '#ffe9a8' : '#ffffff', 'right');
     if (!compact) text(spot.blurb, cx + 14, y + 56, 17.5, INK);
     const subY = compact ? y + headH + 22 : y + 79;
+    const fc = biteForecast(state, i);
     if (unlocked) {
-      text(spot.prize, cx + 14, subY, compact ? 17 : 16.5, '#8fd8e8');
+      text(`${spot.prize} ${fc.weather.icon}${fc.pct}%`,
+        cx + 14, subY, compact ? 16 : 15.5, '#8fd8e8');
     } else {
-      text(`Unlocks at ${spot.unlockCatches} catches (${state.ledger.length}/${spot.unlockCatches})`,
-        cx + 14, subY, compact ? 17 : 16.5, '#ffab8a');
+      text(`Unlocks ${spot.unlockCatches} catches (${state.ledger.length}/${spot.unlockCatches}) ${fc.weather.icon}${fc.pct}%`,
+        cx + 14, subY, compact ? 16 : 15.5, '#ffab8a');
     }
   }
 
@@ -180,12 +212,12 @@ export function createHudPainter(kit) {
   }
 
   function drawHint(state) {
-    if (state.shopOpen || state.phase === PHASE_LANDED) return;
+    if (state.panel || state.phase === PHASE_LANDED) return;
     const hints = {
-      [PHASE_AIM]: '←→ AIM · ↑↓ DEPTH · HOLD SPACE TO CAST · 1/2/3 SPOT · B SHOP',
+      [PHASE_AIM]: '←→ AIM · ↑↓ DEPTH · HOLD SPACE TO CAST · 1/2/3 SPOT · F MAP · C BOOK · B SHOP',
       [PHASE_CAST]: 'CAST AWAY…',
       [PHASE_WAIT]: 'WATCH THE BOBBER — STRIKE ONLY ON BITE!',
-      [PHASE_FIGHT]: 'HOLD = REEL · RELEASE ON SURGE · ←→ STEER AGAINST THE RUN',
+      [PHASE_FIGHT]: 'HOLD = REEL · RELEASE ON SURGE · ←→ STEER',
       [PHASE_LANDED]: 'SPACE TO CAST AGAIN',
       [PHASE_DAYEND]: 'SPACE FOR A NEW DAY',
     };
@@ -193,6 +225,6 @@ export function createHudPainter(kit) {
   }
 
   return {
-    drawTopBar, drawLedgerStrip, drawTensionMeter, drawSpotCards, drawSpotStrip, drawHint,
+    drawTopBar, drawLedgerStrip, drawTensionMeter, drawFightChips, drawSpotCards, drawSpotStrip, drawHint,
   };
 }

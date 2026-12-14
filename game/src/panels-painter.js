@@ -91,7 +91,7 @@ export function createPanelsPainter(kit) {
         text('best fitted ✓', x + 20, ry + 30, 16.5, '#7ddb96');
       }
     });
-    text('↑↓ CHOOSE · ENTER / CLICK BUY · B CLOSE', x + 20, y + h - 16, 18, '#8fd8e8');
+    text('↑↓ CHOOSE · ENTER / CLICK BUY · B LEDGER · C BOOK', x + 20, y + h - 16, 17, '#8fd8e8');
   }
 
   return { drawLedgerPanel, drawShopPanel };

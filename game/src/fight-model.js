@@ -1,5 +1,5 @@
 // The fight, as a model: a hooked fish cycles calm -> warn -> surge
-// -> rest, and the player answers with the reel. Holding through a
+// (strong fish may jump clear of the water mid-surge) -> rest, and the player answers with the reel. Holding through a
 // surge drives tension past the line's snap point; leaving slack lets
 // the fish shake free; steering against its run eases the load. The
 // fish also tires — its stamina drains while it is worked and its
@@ -24,6 +24,7 @@ export function createFight(random, species, kg, dist) {
     runDir: random.next() < 0.5 ? -1 : 1,
     slackT: 0,
     snapT: 0,
+    jumpT: 0, // >0 while airborne at the start of a surge
     shake: 0,
   };
 }
@@ -35,6 +36,9 @@ function advanceMode(f, random) {
     f.runDir = random.next() < 0.5 ? -1 : 1;
   } else if (f.mode === 'warn') {
     f.mode = 'surge';
+    // Strong fish sometimes jump clear as the surge starts: holding
+    // through the jump loads the line hardest of all.
+    f.jumpT = f.species.strength >= 0.6 && random.next() < 0.45 ? 0.9 : 0;
     // A tired fish surges for less time; a fresh one runs long.
     f.modeT = random.range(1.1, 1.6) * (0.65 + 0.35 * (f.stamina / 100));
   } else if (f.mode === 'surge') {
@@ -59,6 +63,7 @@ export function stepFight(state, random, dt, input) {
   const net = gearOf(state, 'net');
 
   f.modeT -= dt;
+  if (f.jumpT > 0) f.jumpT -= dt;
   if (f.modeT <= 0) advanceMode(f, random);
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -69,9 +74,9 @@ export function stepFight(state, random, dt, input) {
 
   // Stamina: worked hardest while reeled against, spent by its own
   // surges, and slowly recovered while the player gives line.
-  const drain = input.held
+  const drain = (f.jumpT > 0 ? 4 : 0) + (input.held
     ? (f.mode === 'rest' ? 9 : f.mode === 'calm' ? 5 : f.mode === 'warn' ? 2 : 3)
-    : (f.mode === 'surge' ? 2.5 : -1.5);
+    : (f.mode === 'surge' ? 2.5 : -1.5));
   f.stamina = Math.max(0, Math.min(100, f.stamina - drain * reel.tireMult * dt));
 
   // Tension chases a target set by reeling, the surge and steering.
@@ -79,6 +84,7 @@ export function stepFight(state, random, dt, input) {
   if (input.held) {
     target = 40 + strength * 14;
     if (f.mode === 'surge') target += (52 + strength * 18) * fresh;
+    if (f.jumpT > 0) target += 14; // airborne: the line takes the whole fish
     if (f.mode === 'warn') target += 16;
     if (f.mode === 'rest') target -= 14;
     if (steeringAgainst) target -= 16;
@@ -87,7 +93,7 @@ export function stepFight(state, random, dt, input) {
     target = f.mode === 'surge' ? 14 : 4;
     if (steeringAgainst) target += 6;
   }
-  const rate = target > f.tension ? 95 : 75;
+  const rate = target > f.tension ? (f.jumpT > 0 && input.held ? 160 : 95) : 75;
   f.tension += Math.max(-rate * dt, Math.min(rate * dt, target - f.tension));
   f.tension = Math.max(0, f.tension);
   f.shake = f.mode === 'warn' || f.mode === 'surge' ? 1 : Math.max(0, f.shake - dt * 3);

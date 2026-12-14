@@ -3,6 +3,7 @@
 // spending the coins on tackle. The ledger is the score — a catch's
 // value (kilograms x the species rate) is both the day's worth and
 // the money in hand, so the two numbers can never disagree.
+import { claimQuests } from './quests.js';
 import { speciesById } from './species-table.js';
 import { GEAR, SHOP_BOX } from './tackle-shop.js';
 
@@ -14,6 +15,7 @@ export function gearOf(state, id) {
 /** Count a landed fish; returns its ledger record. */
 export function recordCatch(state, speciesId, kg) {
   const species = speciesById(speciesId);
+  const isNewSpecies = !state.ledger.some((c) => c.speciesId === speciesId);
   const record = {
     n: state.ledger.length + 1,
     speciesId,
@@ -22,8 +24,12 @@ export function recordCatch(state, speciesId, kg) {
     spot: state.spot,
     clock: Math.floor(state.clock),
   };
+  record.isNewSpecies = isNewSpecies;
   state.ledger.push(record);
   state.coins += record.value;
+  // Daily quests pay out the moment this catch completes them.
+  record.questsDone = claimQuests(state);
+  if (record.questsDone.length) state.events.push('quest');
   return record;
 }
 
@@ -69,5 +75,5 @@ export function stepShop(state, input, say) {
       say(buyGear(state, row), 3.2);
     }
   }
-  if (input.shopPressed || input.pausePressed) state.shopOpen = false;
+  if (input.shopPressed || input.pausePressed) state.panel = null;
 }

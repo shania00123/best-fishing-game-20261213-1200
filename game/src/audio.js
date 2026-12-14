@@ -61,6 +61,7 @@ export function createAudio() {
     land: () => { splash(0.45, 0.16); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', 0.11, null, i * 0.09)); },
     buy: () => { tone(988, 0.1, 'triangle', 0.1); tone(1319, 0.16, 'triangle', 0.1, null, 0.08); },
     denied: () => tone(220, 0.16, 'square', 0.06, 185),
+    quest: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.2, 'triangle', 0.11, null, i * 0.08)),
   };
 
   return {

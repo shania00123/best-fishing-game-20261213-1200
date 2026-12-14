@@ -61,6 +61,8 @@ export function createInput(canvas, onFirstGesture) {
         upPressed: hit('arrowup', 'w'),
         downPressed: hit('arrowdown', 's'),
         shopPressed: hit('b', 'tab'),
+        mapPressed: hit('f'),
+        bookPressed: hit('c'),
         pausePressed: hit('p', 'escape'),
         restartPressed: hit('r'),
         mutePressed: hit('m'),

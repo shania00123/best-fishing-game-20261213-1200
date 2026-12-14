@@ -63,7 +63,7 @@ function runGame() {
     let first = true;
     while (accumulator >= STEP) {
       // Pressed edges belong to the first step of the frame only.
-      world.step(STEP, first ? snap : { ...snap, confirmPressed: false, upPressed: false, downPressed: false, shopPressed: false, pausePressed: false, restartPressed: false, spotPressed: -1, click: null });
+      world.step(STEP, first ? snap : { ...snap, confirmPressed: false, upPressed: false, downPressed: false, shopPressed: false, mapPressed: false, bookPressed: false, pausePressed: false, restartPressed: false, spotPressed: -1, click: null });
       first = false;
       accumulator -= STEP;
     }

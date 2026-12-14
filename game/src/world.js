@@ -8,9 +8,11 @@
 // sim tests.
 import {
   CLOCK_RATE, DAY_END, DAY_START, DEPTHS, PHASE_AIM, PHASE_CAST,
-  PHASE_DAYEND, PHASE_FIGHT, PHASE_LANDED, PHASE_WAIT, dayPhaseAt,
+  PHASE_DAYEND, PHASE_FIGHT, PHASE_LANDED, PHASE_WAIT,
 } from './day-clock.js';
 import { createFight, stepFight } from './fight-model.js';
+import { encounterWeight, weatherAt } from './forecast.js';
+import { mapPinAt } from './atlas-painter.js';
 import { dayWorth, gearOf, recordCatch, stepShop } from './ledger-shop.js';
 import { SPECIES, speciesById } from './species-table.js';
 import { SPOTS, spotCardAt, spotStripAt } from './spots-table.js';
@@ -22,7 +24,6 @@ export {
 
 const CAST_SECONDS = 0.75;
 const LANDED_SECONDS = 4.5;
-const PREDATORS = new Set(['trout', 'bass', 'pike', 'catfish']);
 
 export function createWorld(random) {
   const state = {
@@ -45,8 +46,9 @@ export function createWorld(random) {
     ledger: [], // { n, speciesId, kg, value, spot, clock }
     coins: 0,
     gearTier: freshGearTier(),
-    shopOpen: false,
+    panel: null, // null | 'shop' (ledger+tackle) | 'book' (species+tackle) | 'map' (forecast+quests)
     shopCursor: 0,
+    questsClaimed: [], // daily quest ids already paid
     paused: false,
     holdLatch: false, // a spot-card click must not also start a cast
     events: [], // sound cues: 'cast','nibble','bite','hook','snap','escape','land','buy','denied'
@@ -64,23 +66,25 @@ export function createWorld(random) {
       phase: PHASE_AIM, clock: DAY_START, spot: 0, aimDist: 20, depth: 1,
       charging: false, charge: 0, wait: null, fight: null, landed: null,
       banner: '', message: '', messageT: 0, ledger: [], coins: 0,
-      gearTier: freshGearTier(), shopOpen: false, paused: false,
+      gearTier: freshGearTier(), panel: null, questsClaimed: [], paused: false,
       holdLatch: false,
     });
     state.events.length = 0;
   }
 
-  /** Weighted species for this spot, hour, depth, bait and lure. */
+  /**
+   * Weighted species for this spot, hour, weather, depth, bait and
+   * lure. The base weight is forecast.js encounterWeight — the same
+   * numbers the lake map prints — bent further by the fitted gear.
+   */
   function rollSpecies() {
-    const phase = dayPhaseAt(state.clock);
     const bait = gearOf(state, 'bait');
     const lure = gearOf(state, 'lure');
     return random.pickWeighted(SPECIES, (s) => {
-      let w = s.weight * s.spots[state.spot] * s.times[phase];
-      w *= s.depth === state.depth ? 2.4 : 0.45;
+      let w = encounterWeight(s, state.spot, state.clock, state.depth, state.gearTier.bait);
       if (s.weight <= 10) w *= bait.rareBoost;
       if (s.id === 'koi' || s.id === 'carp' || s.id === 'mirror') w *= bait.koiBoost;
-      if (PREDATORS.has(s.id)) w *= lure.predatorBoost;
+      if (['trout', 'bass', 'pike', 'catfish'].includes(s.id)) w *= lure.predatorBoost;
       return w;
     });
   }
@@ -107,7 +111,8 @@ export function createWorld(random) {
     const species = rollSpecies();
     const bait = gearOf(state, 'bait');
     const depthMatch = species.depth === state.depth;
-    const firstNibble = random.range(1.6, 4.2) / (bait.biteBoost * SPOTS[state.spot].biteSpeed)
+    const firstNibble = random.range(1.6, 4.2)
+      / (bait.biteBoost * SPOTS[state.spot].biteSpeed * weatherAt(state.spot, state.clock).biteMult)
       * (depthMatch ? 0.75 : 1.5);
     state.wait = {
       species, kg: rollWeight(species),
@@ -238,12 +243,35 @@ export function createWorld(random) {
    */
   function step(dt, input) {
     if (input.restartPressed) { reset(); return; }
-    if (input.pausePressed && !state.shopOpen) state.paused = !state.paused;
+    if (input.pausePressed && !state.panel) state.paused = !state.paused;
     if (state.paused) return;
     if (state.messageT > 0) state.messageT -= dt;
 
-    if (state.shopOpen) { stepShop(state, input, say); return; }
-    if (input.shopPressed && state.phase !== PHASE_FIGHT) { state.shopOpen = true; return; }
+    // Panels: B ledger+tackle, C species book+tackle, F lake map+
+    // quests. The same key (or Esc) closes; map pins and 1/2/3 move.
+    if (state.panel) {
+      const toggle = state.panel === 'shop' ? input.shopPressed
+        : state.panel === 'book' ? input.bookPressed : input.mapPressed;
+      if (toggle || input.pausePressed) { state.panel = null; return; }
+      if (input.shopPressed) { state.panel = 'shop'; return; }
+      if (input.bookPressed) { state.panel = 'book'; return; }
+      if (input.mapPressed) { state.panel = 'map'; return; }
+      if (state.panel === 'map') {
+        if (input.spotPressed >= 0) { chooseSpot(input.spotPressed); state.panel = null; }
+        else if (input.click) {
+          const pin = mapPinAt(input.click.x, input.click.y);
+          if (pin >= 0) { chooseSpot(pin); state.panel = null; state.holdLatch = true; }
+        }
+        return;
+      }
+      stepShop(state, input, say);
+      return;
+    }
+    if (state.phase !== PHASE_FIGHT) {
+      if (input.shopPressed) { state.panel = 'shop'; return; }
+      if (input.bookPressed) { state.panel = 'book'; return; }
+      if (input.mapPressed) { state.panel = 'map'; return; }
+    }
 
     if (state.phase === PHASE_DAYEND) {
       if (input.confirmPressed) reset();
@@ -291,7 +319,7 @@ export function createWorld(random) {
     dayWorth: () => dayWorth(state),
     gear: (id) => gearOf(state, id),
     /** Stage a fight directly (screenshot scenes and sim tests). */
-    forceFight(speciesId, kg, dist, tension, mode, stamina = 100) {
+    forceFight(speciesId, kg, dist, tension, mode, stamina = 100, jumpT = 0) {
       state.wait = { species: speciesById(speciesId), kg };
       state.lureDist = dist;
       startFight();
@@ -300,6 +328,7 @@ export function createWorld(random) {
       state.fight.mode = mode;
       state.fight.modeT = 1.2;
       state.fight.stamina = stamina;
+      state.fight.jumpT = jumpT;
       state.message = '';
       state.messageT = 0;
     },

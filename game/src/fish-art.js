@@ -22,7 +22,9 @@ function seeded(seed) {
  * Returns the mouth position, where the line ties on.
  */
 export function drawFish(ctx, species, x, y, length, dir, opts = {}) {
-  const art = species.art;
+  const art = opts.silhouette
+    ? { ...species.art, body: '#263b47', belly: '#263b47', fin: '#1a2b35', pattern: 'none' }
+    : species.art;
   const L = length * art.long;
   const H = length * (art.pattern === 'disc' ? 0.62 : 0.42);
   const tilt = opts.tilt ?? 0;
@@ -70,7 +72,7 @@ export function drawFish(ctx, species, x, y, length, dir, opts = {}) {
   ctx.beginPath();
   ctx.ellipse(L * 0.02, H * 0.42, L * 0.52, H * 0.34, 0, 0, Math.PI * 2);
   ctx.fill();
-  drawPattern(ctx, species, L, H, rand);
+  if (!opts.silhouette) drawPattern(ctx, species, L, H, rand);
   ctx.restore();
 
   bodyPath();
@@ -89,7 +91,8 @@ export function drawFish(ctx, species, x, y, length, dir, opts = {}) {
   ctx.arc(L * 0.24, 0, H * 0.42, -1.1, 1.1);
   ctx.stroke();
 
-  // Eye.
+  // Eye (a silhouette in the species book has none).
+  if (!opts.silhouette) {
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(L * 0.36, -H * 0.14, H * 0.11, 0, Math.PI * 2);
@@ -98,11 +101,12 @@ export function drawFish(ctx, species, x, y, length, dir, opts = {}) {
   ctx.beginPath();
   ctx.arc(L * 0.375, -H * 0.14, H * 0.06, 0, Math.PI * 2);
   ctx.fill();
+  }
 
-  // Mouth, open when hooked or biting.
+  // Mouth, open when hooked or biting (never on a silhouette).
   ctx.strokeStyle = '#7a3b2e';
   ctx.lineWidth = Math.max(2, length * 0.02);
-  if (opts.mouthOpen) {
+  if (opts.silhouette) { /* no mouth */ } else if (opts.mouthOpen) {
     ctx.fillStyle = '#8c3b34';
     ctx.beginPath();
     ctx.ellipse(L * 0.47, H * 0.05, L * 0.055, H * 0.13, 0, 0, Math.PI * 2);

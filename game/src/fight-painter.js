@@ -124,10 +124,17 @@ export function createFightPainter(kit, angler) {
     const x = distX(f.dist);
     const depthY = DEPTHS[state.depth].y;
     const surge = f.mode === 'surge';
-    const fishY = depthY + Math.sin(t * (surge ? 9 : 3.4)) * (surge ? 12 : 6)
-      + (f.mode === 'rest' ? -14 : 0);
+    const jumping = f.jumpT > 0;
+    // Airborne mid-surge: the fish arcs clear of the surface, then
+    // crashes back — the moment holding the reel hurts most.
+    const jumpArc = jumping ? Math.sin((1 - f.jumpT / 0.9) * Math.PI) : 0;
+    const fishY = jumping
+      ? SURFACE_Y - 34 - jumpArc * 52
+      : depthY + Math.sin(t * (surge ? 9 : 3.4)) * (surge ? 12 : 6)
+        + (f.mode === 'rest' ? -14 : 0);
     const length = Math.min(310, 165 + f.kg * 46);
-    const tilt = surge ? -0.16 : f.mode === 'rest' ? 0.12 : Math.sin(t * 3) * 0.05;
+    const tilt = jumping ? -0.38 + jumpArc * 0.3
+      : surge ? -0.16 : f.mode === 'rest' ? 0.12 : Math.sin(t * 3) * 0.05;
     const mouth = drawFish(ctx, f.species, x, fishY, length, -1, {
       mouthOpen: true, tilt, seed: 5,
     });
@@ -142,10 +149,11 @@ export function createFightPainter(kit, angler) {
     }
     drawLine(tip, mouth.x, mouth.y, f.tension / world.gear('line').snapAt, t);
     drawBobber(mouth.x + 40, SURFACE_Y + (surge ? 8 : 2), 0);
-    if (surge) splashRings(x, SURFACE_Y + 4, t, 1.4);
+    if (surge) splashRings(x, SURFACE_Y + 4, t, jumping ? 1.9 : 1.4);
     fishLabel(f, x, Math.max(210, fishY - 86));
     if (f.mode === 'warn') pill('SURGE INCOMING — GIVE LINE!', 640, 132, 26, '#b45f06');
-    if (surge) pill('SURGE! RELEASE THE REEL!', 640, 132, 28, '#b03024');
+    if (jumping) pill('IT JUMPS — GIVE LINE!', 640, 132, 28, '#b03024');
+    else if (surge) pill('SURGE! RELEASE THE REEL!', 640, 132, 28, '#b03024');
     if (f.mode === 'rest') pill('TIRED — REEL IT IN!', 640, 132, 26, '#256b3c');
   }
 
@@ -175,7 +183,8 @@ export function createFightPainter(kit, angler) {
     text(`${c.kg.toFixed(2)} kg · worth ${c.value} coins`, x + w / 2 + 58, y + 204, 25, '#ffd968', 'center');
     // The counted proof in one line: catches and day worth, before -> after.
     const best = bestCatch(state);
-    const crown = best && best.n === c.n ? '★ BEST OF THE DAY · ' : '';
+    const crown = best && best.n === c.n ? '★ BEST OF THE DAY · '
+      : c.isNewSpecies ? '★ NEW SPECIES! · ' : '';
     pill(`${crown}CATCHES ${c.n - 1} → ${c.n} · DAY WORTH ${fmt(world.dayWorth() - c.value)} → ${fmt(world.dayWorth())}`,
       x + w / 2, y + 236, 21, 'rgba(10,26,34,0.95)', '#7ddb96');
     splashRings(300, SURFACE_Y + 4, t, 1.2);

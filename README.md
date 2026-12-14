@@ -8,13 +8,17 @@ Bounty: https://make.fun/c/best-fishing-game-20261213-1200
 One day, 06:00 to 19:00, on an alpine lake painted in morning gold:
 snow peaks and pine shore reflected in the water, mist ribbons
 drifting, lanterns lit on a dark wooden pier, and a slate-and-amber
-interface that keeps the lake the hero. Three spots,
-twelve species from COMMON to LEGENDARY, and a ledger that says what
-the day was worth. Cast, read the nibbles, strike only on the bite,
-then fight the fish: reel while it rests, give line while it surges,
-steer against its run, and watch its stamina bar — a tired fish
-surges weaker and rests longer. Mashing through a surge snaps the
-line; leaving slack lets the fish shake free.
+interface that keeps the lake the hero. Three spots under changing
+weather, twelve species from COMMON to LEGENDARY, a lake map with a
+live bite forecast, a daily quest board, a species collection book,
+and a ledger that says what the day was worth. Cast, read the
+nibbles, strike only on the bite, then fight the fish: reel while it
+rests, give line while it surges — strong fish jump clear of the
+water mid-surge, and holding through the jump loads the line hardest
+— steer against its run, and watch its stamina bar and the
+calm → warn → surge/jump → rest phase track. A tired fish surges
+weaker and rests longer. Mashing through a surge snaps the line;
+leaving slack lets the fish shake free.
 
 ## How to play
 
@@ -28,14 +32,27 @@ line; leaving slack lets the fish shake free.
 - **1 / 2 / 3** or click a spot card to switch spot (Reed Cove unlocks
   at 4 catches, the Deep Channel at 12) — the spot strip under the
   landed card shows the same choice the moment a catch is counted
+- **F** opens the lake map and daily quest board: weather over each
+  spot, a bite-forecast percent, rare-or-better odds, the likeliest
+  species and the best depth and bait — computed from the same
+  encounter weights the game rolls. Click a map pin (or press 1/2/3)
+  to move. Three quests (10 fish +150, 2 RARE+ +200, 6 species +180)
+  pay their coins the moment a counted catch completes them
+- **C** opens the species book beside the tackle shop: all twelve
+  species, caught in colour with rarity and best weight, uncaught as
+  silhouettes hinting at their spot, depth and favourite bait
+  (worms for bluegill, glow shrimp for predators, golden corn for
+  carp, tench and koi — a favoured bait more than doubles the odds)
 - **B** opens the catch ledger and tackle shop (↑↓ + Enter, or click):
   seven ladders — bait, rod, line, float, reel, lure, net — each tier
   stating its numeric effect
 - **P** pause, **R** restart the day, **M** mute
 
-Spots, hours and depth all matter: trout and koi favour the cove,
-sturgeon only haunt the deep channel, dawn and golden hour wake the
-predators, and each species keeps to its own depth band. Each landed fish
+Spots, hours, weather, depth and bait all matter: trout and koi
+favour the cove, sturgeon only haunt the deep channel, dawn and
+golden hour wake the predators, rain over the cove and dark calm on
+the channel pull rare fish, and each species keeps to its own depth
+band and favourite bait. Each landed fish
 raises a counted card — ✓ CATCH #n COUNTED, its weight and value, and
 catches and day worth before → after — and is entered in the ledger at
 kilograms × the species rate, with its rarity tag; the best of them
@@ -64,7 +81,10 @@ effects are printed in the shop and applied by the rules.
 - `game/src/input.js` — keyboard and mouse folded into one snapshot
 - `game/src/audio.js` — synthesised WebAudio cues, no audio files
 - `game/src/random.js` — seeded random, so `?seed=N` replays a day
-- `game/src/shots.js` — the four screenshot scenes (`?shot=cover|bite|spots|shop`)
+- `game/src/forecast.js` — weather per spot/hour, bait favour, and the bite forecast the map prints
+- `game/src/quests.js` — the three daily quests and the species collection, read off the ledger
+- `game/src/atlas-painter.js` — lake map + quest board, quest tracker, species book
+- `game/src/shots.js` — the four screenshot scenes (`?shot=cover|map|spots|book`)
 - `game/src/main.js` — boot and the fixed-step loop
 - `main.ts` — hands `game/` and `screenshots/` to `/output` with the dossier
 
